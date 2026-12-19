@@ -63,6 +63,7 @@ codebase that is easy to extend with your own tiles.
 
 - [x] Name, logo and brand assets
 - [x] Web installer and GitHub Pages deployment
+- [x] Device API draft, web interface prototype and Android app sketch
 - [ ] Firmware skeleton (PlatformIO, display driver, buttons)
 - [ ] Boot screen and clock app
 - [ ] Automatic brightness and night mode
@@ -117,9 +118,22 @@ documented by the community for this device.
 ```
 .
 ├── branding/         Logo, wordmark, palette and the generator that builds them
+├── docs/api.md       The clock's HTTP and WebSocket API
+├── webui/            Web interface served by the clock (runs as a demo on its own)
+├── design/android/   Clickable design sketch of the Android app
 ├── site/             Web installer, deployed to GitHub Pages
 └── .github/workflows Builds the firmware (once it exists) and deploys the site
 ```
+
+The web interface and the Android sketch both talk to the API in
+[`docs/api.md`](docs/api.md). Opened without a clock, they fall back to a
+built-in demo clock, so you can try them in any browser:
+
+```
+python -m http.server 8000
+```
+
+then open `http://localhost:8000/webui/` or `http://localhost:8000/design/android/`.
 
 ## Branding
 

@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tessera</title>
+  <meta name="theme-color" content="#0c1311">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="matrix.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <img src="favicon.svg" alt="" width="24" height="24">
+      <span id="device-name">Tessera</span>
+      <span class="badge" id="demo-badge" hidden title="Not connected to a clock. Changes only affect this preview.">Demo</span>
+    </div>
+    <div class="chips" aria-label="Clock status">
+      <span class="chip" id="chip-wifi" title="Wi-Fi signal">Wi-Fi –</span>
+      <span class="chip" id="chip-battery" title="Battery">Battery –</span>
+    </div>
+  </header>
+
+  <main class="layout">
+    <aside class="mirror card">
+      <div class="screen"><div id="matrix"></div></div>
+      <div class="hw-buttons" role="group" aria-label="Clock buttons">
+        <button type="button" class="hw" data-press="left" aria-label="Left button: previous app">◀</button>
+        <button type="button" class="hw middle" data-press="middle" aria-label="Middle button: stop timer or dismiss">●</button>
+        <button type="button" class="hw" data-press="right" aria-label="Right button: next app">▶</button>
+      </div>
+      <p class="now">Now showing <strong id="now-showing">–</strong></p>
+    </aside>
+
+    <section class="content">
+      <nav class="tabs" role="tablist" aria-label="Sections">
+        <a role="tab" href="#overview" data-tab="overview">Overview</a>
+        <a role="tab" href="#apps" data-tab="apps">Apps</a>
+        <a role="tab" href="#timer" data-tab="timer">Timer</a>
+        <a role="tab" href="#notify" data-tab="notify">Notify</a>
+        <a role="tab" href="#pixel" data-tab="pixel">Pixel art</a>
+        <a role="tab" href="#settings" data-tab="settings">Settings</a>
+        <a role="tab" href="#system" data-tab="system">System</a>
+      </nav>
+
+      <!-- Overview -->
+      <div class="panel" id="panel-overview" role="tabpanel">
+        <div class="tiles">
+          <div class="tile"><span class="label">Room</span><span class="value" id="v-temp">–</span><span class="sub" id="v-hum">–</span></div>
+          <div class="tile"><span class="label">Outside</span><span class="value" id="v-out">–</span><span class="sub" id="v-out-src">–</span></div>
+          <div class="tile"><span class="label">EUR/HUF</span><span class="value" id="v-rate">–</span><span class="sub" id="v-rate-src">–</span></div>
+          <div class="tile"><span class="label">Next event</span><span class="value small" id="v-event">–</span><span class="sub" id="v-event-time">–</span></div>
+        </div>
+        <div class="card">
+          <h2>Display</h2>
+          <label class="row">
+            <span>Brightness</span>
+            <input type="range" min="1" max="100" step="1" data-setting="brightness" aria-describedby="bright-hint">
+            <output data-out="brightness">–</output>
+          </label>
+          <p class="hint" id="bright-hint">Used when automatic brightness is off.</p>
+          <label class="row switch-row">
+            <span>Automatic brightness<small>Follows the light sensor</small></span>
+            <input type="checkbox" class="switch" data-setting="autoBrightness">
+          </label>
+        </div>
+      </div>
+
+      <!-- Apps -->
+      <div class="panel" id="panel-apps" role="tabpanel" hidden>
+        <div class="card">
+          <h2>App rotation</h2>
+          <p class="hint">The clock shows enabled apps in this order. Duration is in seconds.</p>
+          <ul class="apps" id="app-list"></ul>
+        </div>
+        <div class="card">
+          <h2>App sources</h2>
+          <label class="field"><span>Weather location</span><input type="text" data-setting="weather.location" placeholder="Budapest" data-share-edit="weather-location"></label>
+          <label class="field"><span>Calendar (ICS link)</span><input type="text" data-setting="calendar.url" placeholder="https://calendar.google.com/…/basic.ics" data-share-edit="calendar-url"></label>
+          <p class="hint">Weather comes from Open-Meteo and the exchange rate from the European Central Bank, both without an API key.</p>
+        </div>
+        <div class="card">
+          <h2>Custom apps</h2>
+          <p class="hint">Other systems can add their own apps to the rotation through the API. They stay until you remove them.</p>
+          <ul class="apps" id="custom-list"></ul>
+          <form id="custom-form" class="custom-form" novalidate>
+            <label class="field small"><span>ID</span><input type="text" id="c-id" placeholder="solar" maxlength="20" data-share-edit="custom-id"></label>
+            <label class="field grow"><span>Text</span><input type="text" id="c-text" placeholder="3.2 kW" maxlength="60" data-share-edit="custom-text"></label>
+            <label class="field small"><span>Icon</span><select id="c-icon"></select></label>
+            <button type="submit" class="btn">Add</button>
+          </form>
+          <span class="error" id="c-error" hidden></span>
+          <pre class="code" id="custom-curl"></pre>
+        </div>
+      </div>
+
+      <!-- Timer -->
+      <div class="panel" id="panel-timer" role="tabpanel" hidden>
+        <div class="card">
+          <h2>Timer</h2>
+          <p class="status-line" id="timer-status">No timer running.</p>
+          <div class="presets" id="timer-presets"></div>
+          <div class="inline">
+            <label class="field small"><span>Minutes</span><input type="number" id="t-min" min="1" max="180" value="15"></label>
+            <button type="button" class="btn primary" id="t-start">Start</button>
+            <button type="button" class="btn" id="t-stop">Stop</button>
+          </div>
+          <span class="error" id="t-error" hidden>Use 1 to 180 minutes.</span>
+        </div>
+        <div class="card">
+          <h2>Pomodoro</h2>
+          <p class="hint">Focus and break periods take turns until you stop them. The middle button on the clock stops them too.</p>
+          <div class="inline">
+            <label class="field small"><span>Focus (min)</span><input type="number" id="p-focus" min="1" max="90" value="25"></label>
+            <label class="field small"><span>Break (min)</span><input type="number" id="p-break" min="1" max="30" value="5"></label>
+            <button type="button" class="btn primary" id="p-start">Start Pomodoro</button>
+          </div>
+          <label class="row switch-row" id="p-fast-row" hidden>
+            <span>Demo speed<small>Minutes run as seconds, so you can watch a full cycle</small></span>
+            <input type="checkbox" class="switch" id="p-fast" checked>
+          </label>
+        </div>
+        <div class="card">
+          <h2>Wake-up alarm</h2>
+          <label class="row switch-row">
+            <span>Alarm<small>The screen brightens like a sunrise before the alarm</small></span>
+            <input type="checkbox" class="switch" data-setting="alarm.enabled">
+          </label>
+          <div class="inline">
+            <label class="field small"><span>Time</span><input type="time" data-setting="alarm.time"></label>
+            <label class="field small"><span>Sunrise</span>
+              <select data-setting="alarm.sunrise" data-number>
+                <option value="0">Off</option><option value="5">5 min</option><option value="10">10 min</option>
+                <option value="15">15 min</option><option value="30">30 min</option>
+              </select>
+            </label>
+            <label class="field small"><span>Days</span>
+              <select data-setting="alarm.days"><option>every day</option><option>weekdays</option><option>weekends</option></select>
+            </label>
+          </div>
+          <button type="button" class="btn" id="alarm-test">Try it now</button>
+        </div>
+      </div>
+
+      <!-- Notify -->
+      <div class="panel" id="panel-notify" role="tabpanel" hidden>
+        <form class="card" id="notify-form" novalidate>
+          <h2>Send a notification</h2>
+          <label class="field">
+            <span>Message</span>
+            <input type="text" id="n-text" maxlength="120" placeholder="Kész a mosógép" data-share-edit="notify-text">
+            <span class="error" id="n-error" hidden>Enter a message first.</span>
+          </label>
+          <div class="field">
+            <span>Icon</span>
+            <div class="choices" id="n-icons" role="radiogroup" aria-label="Icon"></div>
+          </div>
+          <div class="field">
+            <span>Colour</span>
+            <div class="choices" id="n-colors" role="radiogroup" aria-label="Colour"></div>
+          </div>
+          <div class="inline">
+            <label class="field small">
+              <span>Seconds</span>
+              <input type="number" id="n-duration" min="2" max="120" value="10">
+            </label>
+            <label class="row switch-row compact">
+              <span>Play a sound</span>
+              <input type="checkbox" class="switch" id="n-sound" checked>
+            </label>
+          </div>
+          <button type="submit" class="btn primary">Send to clock</button>
+        </form>
+        <div class="card">
+          <h2>From your smart home</h2>
+          <p class="hint">Any tool that can make an HTTP request can send a notification, for example a Home Assistant <code>rest_command</code>.</p>
+          <pre class="code" id="curl-example"></pre>
+        </div>
+      </div>
+
+      <!-- Pixel art -->
+      <div class="panel" id="panel-pixel" role="tabpanel" hidden>
+        <div class="card">
+          <h2>Icon editor</h2>
+          <p class="hint">Draw an 8×8 icon. Saved icons can be used in notifications and custom apps.</p>
+          <div class="editor">
+            <div class="canvas" id="px-canvas" role="grid" aria-label="Icon pixels"></div>
+            <div class="editor-side">
+              <div class="palette" id="px-palette" role="radiogroup" aria-label="Colour"></div>
+              <div class="inline">
+                <button type="button" class="btn" id="px-clear">Clear</button>
+                <button type="button" class="btn" id="px-load-heart">Start from heart</button>
+              </div>
+              <label class="field"><span>Name</span><input type="text" id="px-name" maxlength="16" placeholder="cat" data-share-edit="icon-name"></label>
+              <span class="error" id="px-error" hidden></span>
+              <div class="inline">
+                <button type="button" class="btn primary" id="px-save">Save icon</button>
+                <button type="button" class="btn" id="px-show">Show on clock</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Your icons</h2>
+          <div class="icon-gallery" id="px-gallery"></div>
+        </div>
+      </div>
+
+      <!-- Settings -->
+      <div class="panel" id="panel-settings" role="tabpanel" hidden>
+        <div class="card">
+          <h2>Sounds</h2>
+          <label class="row switch-row">
+            <span>Buzzer<small>Turn every sound on or off</small></span>
+            <input type="checkbox" class="switch" data-setting="sound">
+          </label>
+          <div class="sound-row"><span>Notifications</span><select data-setting="sounds.notification" data-melody></select><button type="button" class="icon-btn" data-play="sounds.notification" aria-label="Play the notification sound">▶</button></div>
+          <div class="sound-row"><span>Timer</span><select data-setting="sounds.timer" data-melody></select><button type="button" class="icon-btn" data-play="sounds.timer" aria-label="Play the timer sound">▶</button></div>
+          <div class="sound-row"><span>Alarm</span><select data-setting="sounds.alarm" data-melody></select><button type="button" class="icon-btn" data-play="sounds.alarm" aria-label="Play the alarm sound">▶</button></div>
+        </div>
+        <div class="card">
+          <h2>Night mode</h2>
+          <label class="row switch-row">
+            <span>Dim the clock at night</span>
+            <input type="checkbox" class="switch" data-setting="night.enabled">
+          </label>
+          <div class="inline">
+            <label class="field small"><span>From</span><input type="time" data-setting="night.from"></label>
+            <label class="field small"><span>To</span><input type="time" data-setting="night.to"></label>
+          </div>
+          <label class="row">
+            <span>Night brightness</span>
+            <input type="range" min="1" max="40" step="1" data-setting="night.brightness">
+            <output data-out="night.brightness">–</output>
+          </label>
+        </div>
+        <div class="card">
+          <h2>Home Assistant</h2>
+          <p class="status-line" id="mqtt-status">Not connected.</p>
+          <label class="row switch-row">
+            <span>Connect over MQTT</span>
+            <input type="checkbox" class="switch" data-setting="mqtt.enabled">
+          </label>
+          <div class="inline">
+            <label class="field grow"><span>Broker</span><input type="text" data-setting="mqtt.host" placeholder="homeassistant.local" data-share-edit="mqtt-host"></label>
+            <label class="field small"><span>Port</span><input type="number" data-setting="mqtt.port" min="1" max="65535"></label>
+          </div>
+          <label class="field"><span>User name</span><input type="text" data-setting="mqtt.user" autocomplete="off" data-share-edit="mqtt-user"></label>
+          <label class="row switch-row">
+            <span>Automatic discovery<small>The clock appears in Home Assistant as a device by itself</small></span>
+            <input type="checkbox" class="switch" data-setting="mqtt.discovery">
+          </label>
+          <details class="entities">
+            <summary>What shows up in Home Assistant</summary>
+            <ul>
+              <li><code>light.tessera</code>: on/off and brightness of the matrix</li>
+              <li><code>sensor.tessera_temperature</code>, <code>_humidity</code>, <code>_illuminance</code>, <code>_battery</code></li>
+              <li><code>button.tessera_next_app</code>, <code>button.tessera_previous_app</code></li>
+              <li><code>notify.tessera</code>: send notifications from automations</li>
+              <li><code>switch.tessera_alarm</code> and <code>select.tessera_app</code></li>
+            </ul>
+          </details>
+        </div>
+        <div class="card">
+          <h2>Time</h2>
+          <label class="field">
+            <span>Time zone</span>
+            <select data-setting="timezone">
+              <option>Europe/Budapest</option><option>Europe/London</option><option>Europe/Berlin</option>
+              <option>America/New_York</option><option>America/Los_Angeles</option><option>Asia/Tokyo</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Format</span>
+            <select data-setting="timeFormat">
+              <option value="24h">24-hour (14:30)</option>
+              <option value="12h">12-hour (2:30)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Time server</span>
+            <input type="text" data-setting="ntpServer" placeholder="pool.ntp.org" data-share-edit="ntp-server">
+          </label>
+        </div>
+        <div class="card">
+          <h2>Clock</h2>
+          <label class="field">
+            <span>Name</span>
+            <input type="text" data-setting="name" maxlength="24" placeholder="Living room" data-share-edit="device-name">
+          </label>
+        </div>
+      </div>
+
+      <!-- System -->
+      <div class="panel" id="panel-system" role="tabpanel" hidden>
+        <div class="card">
+          <h2>About this clock</h2>
+          <dl class="info">
+            <dt>Firmware</dt><dd id="i-version">–</dd>
+            <dt>Network</dt><dd id="i-wifi">–</dd>
+            <dt>IP address</dt><dd id="i-ip">–</dd>
+            <dt>Uptime</dt><dd id="i-uptime">–</dd>
+            <dt>Free memory</dt><dd id="i-heap">–</dd>
+            <dt>Battery</dt><dd id="i-battery">–</dd>
+          </dl>
+        </div>
+        <div class="card">
+          <h2>Firmware update</h2>
+          <p class="hint">Choose a Tessera <code>.bin</code> file. The clock restarts when the update finishes.</p>
+          <div class="inline">
+            <input type="file" id="fw-file" accept=".bin">
+            <button type="button" class="btn" id="fw-upload">Update</button>
+          </div>
+          <span class="error" id="fw-error" hidden>Choose a .bin file first.</span>
+          <div class="progress" id="fw-progress" hidden><span></span></div>
+        </div>
+        <div class="card">
+          <h2>Restart</h2>
+          <p class="hint">Settings are kept.</p>
+          <button type="button" class="btn" id="restart">Restart clock</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tessera for Android: design sketch</title>
+  <link rel="icon" href="../../webui/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="android.css">
+  <script src="../../webui/matrix.js" defer></script>
+  <script src="android.js" defer></script>
+</head>
+<body>
+  <div class="stage">
+    <div class="phone" aria-label="Android phone mockup">
+      <div class="statusbar" aria-hidden="true"><span id="sb-time">14:29</span><span>▾ ◢ ▮</span></div>
+
+      <!-- Clocks list -->
+      <section class="screen" id="s-clocks" hidden>
+        <header class="appbar"><h1>Your clocks</h1></header>
+        <div class="scroll">
+          <button class="device-row" type="button" data-go="home">
+            <span class="dot on" aria-hidden="true"></span>
+            <span class="dr-text"><strong>Living room</strong><small>Online · 192.168.1.42</small></span>
+            <span class="chev" aria-hidden="true">›</span>
+          </button>
+          <button class="device-row" type="button" disabled>
+            <span class="dot" aria-hidden="true"></span>
+            <span class="dr-text"><strong>Office</strong><small>Offline · last seen yesterday</small></span>
+          </button>
+          <p class="section-note">Clocks on your Wi-Fi are found automatically.</p>
+        </div>
+        <button class="fab" type="button" data-go="setup">＋ Add a clock</button>
+      </section>
+
+      <!-- Setup -->
+      <section class="screen" id="s-setup" hidden>
+        <header class="appbar"><button class="back" type="button" data-go="clocks" aria-label="Back">←</button><h1>Add a clock</h1></header>
+        <div class="scroll">
+          <ol class="setup-steps">
+            <li class="done">Turn on the clock</li>
+            <li class="done">Phone found <strong>Tessera-4F2A</strong> over Bluetooth</li>
+            <li class="current">Choose the Wi-Fi the clock should join</li>
+          </ol>
+          <div class="list" id="wifi-list" role="radiogroup" aria-label="Wi-Fi networks"></div>
+          <label class="m-field">
+            <span>Password</span>
+            <input type="password" id="wifi-pass" autocomplete="off">
+          </label>
+          <span class="m-error" id="wifi-error" hidden>Choose a network first.</span>
+          <button class="m-btn filled wide" type="button" id="wifi-connect">Connect</button>
+        </div>
+      </section>
+
+      <!-- Home -->
+      <section class="screen" id="s-home">
+        <header class="appbar">
+          <button class="title-btn" type="button" data-go="clocks"><h1 id="home-name">Living room</h1><span aria-hidden="true">▾</span></button>
+        </header>
+        <div class="scroll">
+          <div class="m-card mirror">
+            <div class="screen-box"><div id="matrix"></div></div>
+            <div class="hw-row" role="group" aria-label="Clock buttons">
+              <button class="hw" type="button" data-press="left" aria-label="Previous app">◀</button>
+              <button class="hw mid" type="button" data-press="middle" aria-label="Middle button">●</button>
+              <button class="hw" type="button" data-press="right" aria-label="Next app">▶</button>
+            </div>
+            <p class="now">Now showing <strong id="now">Clock</strong></p>
+          </div>
+          <div class="m-card">
+            <p class="card-label">Quick actions</p>
+            <div class="chip-row tight">
+              <button class="chip" type="button" id="qa-timer">Timer 1 min</button>
+              <button class="chip" type="button" id="qa-pomodoro">Pomodoro</button>
+              <button class="chip" type="button" id="qa-sunrise">Sunrise test</button>
+              <button class="chip" type="button" id="qa-stop">Stop</button>
+            </div>
+          </div>
+          <div class="m-card">
+            <div class="slider-row">
+              <span class="sr-label">Brightness</span>
+              <input type="range" id="h-bright" min="1" max="100" step="1" value="60" aria-label="Brightness">
+            </div>
+            <label class="m-switch-row">
+              <span>Automatic brightness</span>
+              <input type="checkbox" class="m-switch" id="h-auto" checked>
+            </label>
+          </div>
+          <div class="stat-grid">
+            <div class="stat"><small>Temperature</small><strong id="st-temp">–</strong></div>
+            <div class="stat"><small>Humidity</small><strong id="st-hum">–</strong></div>
+            <div class="stat"><small>Battery</small><strong id="st-bat">–</strong></div>
+            <div class="stat"><small>Wi-Fi</small><strong id="st-wifi">–</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Apps -->
+      <section class="screen" id="s-apps" hidden>
+        <header class="appbar"><h1>Apps</h1></header>
+        <div class="scroll">
+          <p class="section-note">Tap an app to show it now. Switch it off to skip it in the rotation.</p>
+          <div class="list" id="app-list"></div>
+        </div>
+      </section>
+
+      <!-- Notify -->
+      <section class="screen" id="s-notify" hidden>
+        <header class="appbar"><h1>Notify</h1></header>
+        <div class="scroll">
+          <div class="m-card">
+            <label class="m-field">
+              <span>Message</span>
+              <input type="text" id="n-text" maxlength="120" placeholder="Dinner is ready" data-share-edit="android-notify-text">
+            </label>
+            <span class="m-error" id="n-error" hidden>Enter a message first.</span>
+            <div class="chip-row" id="n-icons" role="radiogroup" aria-label="Icon"></div>
+            <button class="m-btn filled wide" type="button" id="n-send">Send to clock</button>
+          </div>
+          <h2 class="section-title">Phone notifications</h2>
+          <div class="m-card">
+            <label class="m-switch-row">
+              <span>Show phone notifications on the clock<small>Only the app name and a short preview</small></span>
+              <input type="checkbox" class="m-switch" id="fwd-all" checked>
+            </label>
+            <div class="list inset" id="fwd-list"></div>
+            <button class="m-btn tonal wide" type="button" id="fwd-sim">Simulate an incoming message</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Settings -->
+      <section class="screen" id="s-settings" hidden>
+        <header class="appbar"><h1>Settings</h1></header>
+        <div class="scroll">
+          <h2 class="section-title">Wake-up alarm</h2>
+          <div class="m-card">
+            <label class="m-switch-row"><span>Alarm at 07:00<small>Sunrise light for 15 minutes, then the Sunrise melody</small></span><input type="checkbox" class="m-switch" id="set-alarm"></label>
+          </div>
+          <h2 class="section-title">Night mode</h2>
+          <div class="m-card">
+            <label class="m-switch-row"><span>Dim at night<small id="night-range">22:00 – 07:00</small></span><input type="checkbox" class="m-switch" id="set-night" checked></label>
+          </div>
+          <h2 class="section-title">Clock</h2>
+          <div class="m-card">
+            <label class="m-switch-row"><span>24-hour time</span><input type="checkbox" class="m-switch" id="set-24h" checked></label>
+            <label class="m-switch-row"><span>Sounds</span><input type="checkbox" class="m-switch" id="set-sound" checked></label>
+          </div>
+          <h2 class="section-title">Firmware</h2>
+          <div class="m-card">
+            <div class="fw-row"><span>Tessera 0.1.0<small id="fw-status">Up to date</small></span><button class="m-btn tonal" type="button" id="fw-check">Check</button></div>
+          </div>
+          <h2 class="section-title">Phone</h2>
+          <div class="m-card">
+            <div class="info-row"><span>Home screen widget</span><small>Shows the clock's screen</small></div>
+            <div class="info-row"><span>Quick settings tile</span><small>Next app with one tap</small></div>
+          </div>
+        </div>
+      </section>
+
+      <nav class="bottom-nav" id="nav" aria-label="Main">
+        <button type="button" data-go="home" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v9h-5v-6H9v6H4z"/></svg><span>Home</span></button>
+        <button type="button" data-go="apps" aria-label="Apps"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><span>Apps</span></button>
+        <button type="button" data-go="notify" aria-label="Notify"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0-6 6v4l-2 3h16l-2-3V9a6 6 0 0 0-6-6zM10 18a2 2 0 0 0 4 0z"/></svg><span>Notify</span></button>
+        <button type="button" data-go="settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM10.5 2h3l.5 2.6 2 .9 2.3-1.4 2.1 2.1-1.4 2.3.9 2 2.6.5v3l-2.6.5-.9 2 1.4 2.3-2.1 2.1-2.3-1.4-2 .9-.5 2.6h-3l-.5-2.6-2-.9-2.3 1.4-2.1-2.1 1.4-2.3-.9-2L2 13.5v-3l2.6-.5.9-2-1.4-2.3 2.1-2.1 2.3 1.4 2-.9z"/></svg><span>Settings</span></button>
+      </nav>
+
+      <div class="snackbar" id="snack" role="status" aria-live="polite"></div>
+    </div>
+    <p class="caption">Tessera for Android · clickable design sketch, running against a demo clock</p>
+  </div>
+</body>
+</html>

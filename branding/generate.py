@@ -180,6 +180,7 @@ def main():
         site / "logo.svg": logo(gap=1.4),
         site / "favicon.svg": favicon(),
         site / "brand.js": brand_js(),
+        OUT.parent / "webui" / "favicon.svg": favicon(),
     }
     for path, content in files.items():
         path.write_text(content, encoding="utf-8", newline="\n")
