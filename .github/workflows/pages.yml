@@ -1,0 +1,65 @@
+name: Installer site
+
+on:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Runs only once a PlatformIO project exists in firmware/.
+      # Until then the site deploys without firmware and says "no release yet".
+      - name: Set up Python
+        if: hashFiles('firmware/platformio.ini') != ''
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build and merge firmware
+        if: hashFiles('firmware/platformio.ini') != ''
+        run: |
+          pip install platformio "esptool>=4.7,<5"
+          pio run -d firmware -e ulanzi_tc001
+          B=firmware/.pio/build/ulanzi_tc001
+          BOOT_APP0=$(find ~/.platformio/packages -name boot_app0.bin | head -n 1)
+          mkdir -p site/firmware
+          esptool.py --chip esp32 merge_bin -o site/firmware/tessera.bin \
+            0x1000 "$B/bootloader.bin" \
+            0x8000 "$B/partitions.bin" \
+            0xe000 "$BOOT_APP0" \
+            0x10000 "$B/firmware.bin"
+          VERSION=$(git describe --tags --always)
+          printf '{"name":"Tessera","version":"%s","new_install_prompt_erase":true,"builds":[{"chipFamily":"ESP32","parts":[{"path":"tessera.bin","offset":0}]}]}\n' "$VERSION" > site/firmware/manifest.json
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

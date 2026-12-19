@@ -1,0 +1,15 @@
+# PlatformIO
+.pio/
+firmware/.pio/
+
+# Built by CI for the installer site
+site/firmware/
+
+# Python
+__pycache__/
+
+# Local tool settings
+.claude/
+
+# Firmware backups
+*.bin

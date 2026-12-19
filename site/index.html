@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Install Tessera</title>
+  <meta name="description" content="Install Tessera, custom firmware for the Ulanzi TC001 pixel clock, straight from your browser.">
+  <meta name="theme-color" content="#0c1311">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+  <script src="assets/brand.js"></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="./">
+      <img src="assets/logo.svg" alt="" width="26" height="26">
+      <span>Tessera</span>
+    </a>
+    <a class="top-link" href="https://github.com/AdamZ11/Tessera">GitHub</a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <button class="device" id="device" type="button" aria-label="Replay the boot animation">
+        <div class="matrix" id="matrix" aria-hidden="true"></div>
+      </button>
+      <h1>Install Tessera on your Ulanzi&nbsp;TC001</h1>
+      <p class="lede">Custom firmware for the 32×8 pixel clock, flashed straight from your browser over USB. Nothing to install on your computer.</p>
+    </section>
+
+    <section class="card install" aria-labelledby="install-title">
+      <h2 id="install-title">Install</h2>
+      <p class="status" id="status" role="status">Checking for the latest release…</p>
+      <esp-web-install-button id="installer" hidden>
+        <button slot="activate" class="btn primary" type="button">Connect and install</button>
+        <span slot="unsupported" class="note">Your browser can't talk to USB devices. Use Chrome or Edge on a desktop computer.</span>
+        <span slot="not-allowed" class="note">The installer only works on a secure (https) page.</span>
+      </esp-web-install-button>
+
+      <ol class="steps">
+        <li><strong>Back up the stock firmware.</strong> See below. Without a backup it is hard to go back to the original.</li>
+        <li><strong>Connect the clock</strong> to your computer with a USB-C cable that carries data, not only power.</li>
+        <li><strong>Click Connect and install</strong>, pick the clock's serial port and confirm. Keep the tab open until it finishes.</li>
+        <li><strong>Follow the setup on the clock</strong> after it restarts.</li>
+      </ol>
+    </section>
+
+    <section class="card" aria-labelledby="backup-title">
+      <h2 id="backup-title">Back up the stock firmware</h2>
+      <p>Run this once with <a href="https://docs.espressif.com/projects/esptool/">esptool</a> before you install anything. It saves the whole 4&nbsp;MB flash to a file.</p>
+      <div class="code">
+        <code id="backup-cmd">esptool.py read_flash 0 0x400000 tc001-stock-backup.bin</code>
+        <button class="btn ghost" type="button" data-copy="backup-cmd">Copy</button>
+      </div>
+      <p class="muted">To restore it later: <code>esptool.py write_flash 0 tc001-stock-backup.bin</code></p>
+    </section>
+
+    <section class="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title">Troubleshooting</h2>
+      <details>
+        <summary>The clock doesn't show up in the port list</summary>
+        <p>Try another cable first: many USB-C cables only charge. If it still doesn't appear, install the CH340 USB-serial driver for your system and reconnect the clock.</p>
+      </details>
+      <details>
+        <summary>The install stops or fails halfway</summary>
+        <p>Close every other program that might be using the port, such as the Arduino IDE serial monitor or another installer tab, then try again. A USB port directly on the computer is more reliable than a hub.</p>
+      </details>
+      <details>
+        <summary>Which browsers work?</summary>
+        <p>Chrome, Edge and other Chromium-based browsers on Windows, macOS and Linux. Firefox and Safari don't support Web Serial, and phones can't flash over USB.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>Tessera is an independent project, not affiliated with Ulanzi.</span>
+    <a href="https://github.com/AdamZ11/Tessera">Source on GitHub</a>
+  </footer>
+</body>
+</html>
